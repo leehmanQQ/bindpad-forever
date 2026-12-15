@@ -1492,11 +1492,45 @@ function BindPadCore.PickupSlot(self, id, isOnDragStart)
     end
 end
 
+-- Adds the actions of the character specific slots in one profile to set.
+local function CollectProfileActions(profile, set)
+    for tab = 1, 3 do
+        local tabInfo = profile["CharacterSpecificTab" .. tab]
+        if type(tabInfo) == "table" then
+            for _, padSlot in pairs(tabInfo) do
+                if type(padSlot) == "table" and padSlot.action then
+                    set[padSlot.action] = true
+                end
+            end
+        end
+    end
+end
+
+-- Whether the profile has key bound to a slot of its character tabs. Actions that are also on
+-- the General tab don't count: their key follows the General slot.
+local function IsCharacterBinding(profile, key)
+    local action = profile.AllKeyBindings[key]
+    if not action then
+        return false
+    end
+    for id = 1, BindPadVars.numSlot or BINDPAD_MAXSLOTS_DEFAULT do
+        local padSlot = BindPadVars[id]
+        if type(padSlot) == "table" and padSlot.action == action then
+            return false
+        end
+    end
+    local actions = {}
+    CollectProfileActions(profile, actions)
+    return actions[action] == true
+end
+
+-- Sets a General tab binding in all profiles of this character, except where the profile uses
+-- the key for a character tab slot: the closer scope wins.
 function BindPadCore.CarryOverKeybinding(key, action)
     local character = BindPadCore.character
     for profileNum = 1, BINDPAD_MAXPROFILETAB do
         local profile = BindPadVars[character][profileNum]
-        if profile and profile.AllKeyBindings then
+        if profile and profile.AllKeyBindings and not IsCharacterBinding(profile, key) then
             profile.AllKeyBindings[key] = action
         end
     end
@@ -2078,16 +2112,7 @@ local function CollectCharacterActions(charData, set)
     for profileNum = 1, BINDPAD_MAXPROFILETAB do
         local profile = charData[profileNum]
         if type(profile) == "table" then
-            for tab = 1, 3 do
-                local tabInfo = profile["CharacterSpecificTab" .. tab]
-                if type(tabInfo) == "table" then
-                    for _, padSlot in pairs(tabInfo) do
-                        if type(padSlot) == "table" and padSlot.action then
-                            set[padSlot.action] = true
-                        end
-                    end
-                end
-            end
+            CollectProfileActions(profile, set)
         end
     end
 end
@@ -2270,7 +2295,7 @@ function BindPadCore.DoRestoreAllKeys()
 
     BindPadCore.ChangingKeyBindings = true
 
-    -- Override GeneralKeyBindings over all profiles.
+    -- Carry GeneralKeyBindings over to all profiles. Keys of character tab slots are kept.
     for k, v in pairs(BindPadVars.GeneralKeyBindings) do
         BindPadCore.CarryOverKeybinding(k, v)
     end

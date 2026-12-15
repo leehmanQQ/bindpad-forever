@@ -167,3 +167,84 @@ test("existing General slots keep their per-character key", function()
     assert_equal(nil, alice:ActionOn("F1"))
     assert_equal(nil, alice:Core().GetSlotInfoInTab(1, 1).isForAllCharacters)
 end)
+
+local MARK = "CLICK BindPadKey:SPELL Hunter's Mark"
+
+-- Bob shares Fireball on BUTTON4 with all characters; Alice has her own spell on the same key.
+local function WorldWithOverriddenKey()
+    local world = WorldWithGeneralBinding("BUTTON4")
+    local alice = world:Login(wow.Character({ name = "Alice" }))
+    alice:UseCharacterBindings()
+    alice:PlaceSpell(2, 1, "Hunter's Mark")
+    alice:Bind(2, 1, "BUTTON4")
+    alice:Logout()
+    return world
+end
+
+test("a character tab binding wins over a general binding on the same key", function()
+    local world = WorldWithOverriddenKey()
+    for _ = 1, 2 do
+        local alice = world:Login(wow.Character({ name = "Alice" }))
+        assert_equal(MARK, alice:ActionOn("BUTTON4"))
+        alice:Logout()
+    end
+
+    -- The other characters still get the general binding.
+    local carol = world:Login(wow.Character({ name = "Carol" }))
+    assert_equal(ACTION, carol:ActionOn("BUTTON4"))
+end)
+
+test("a general binding made later doesn't replace another character's own binding", function()
+    local world = wow.NewWorld()
+    local alice = world:Login(wow.Character({ name = "Alice" }))
+    alice:UseCharacterBindings()
+    alice:PlaceSpell(2, 1, "Hunter's Mark")
+    alice:Bind(2, 1, "BUTTON4")
+    alice:Logout()
+
+    local bob = world:Login(wow.Character({ name = "Bob" }))
+    bob:PlaceSpell(1, 1, "Fireball")
+    bob:Bind(1, 1, "BUTTON4", true)
+    bob:Logout()
+
+    local again = world:Login(wow.Character({ name = "Alice" }))
+    assert_equal(MARK, again:ActionOn("BUTTON4"))
+end)
+
+test("a general binding comes back once the character's own binding is removed", function()
+    local world = WorldWithOverriddenKey()
+    local alice = world:Login(wow.Character({ name = "Alice" }))
+    alice:Vars().tab = 2
+    local slot = alice:Core().GetSlotInfoInTab(2, 1)
+    alice:Core().selectedSlot = slot
+    alice:Core().UnbindSlot(slot)
+    alice:Pump()
+    alice:Logout()
+
+    local again = world:Login(wow.Character({ name = "Alice" }))
+    assert_equal(ACTION, again:ActionOn("BUTTON4"))
+end)
+
+test("changing a general binding keeps character bindings in other profiles", function()
+    local world = WorldWithOverriddenKey()
+    local alice = world:Login(wow.Character({ name = "Alice" }))
+    alice:Core().SwitchProfile(2)
+    alice:Pump()
+    assert_equal(ACTION, alice:ActionOn("BUTTON4"), "profile 2 has no own binding")
+    alice:Bind(1, 1, "F2", true)
+
+    alice:Core().SwitchProfile(1)
+    alice:Pump()
+    assert_equal(MARK, alice:ActionOn("BUTTON4"))
+    assert_equal(ACTION, alice:ActionOn("F2"))
+end)
+
+test("binding a general slot over a character binding replaces it on that character", function()
+    local world = WorldWithOverriddenKey()
+    local alice = world:Login(wow.Character({ name = "Alice" }))
+    alice:Bind(1, 1, "BUTTON4", true)
+    alice:Logout()
+
+    local again = world:Login(wow.Character({ name = "Alice" }))
+    assert_equal(ACTION, again:ActionOn("BUTTON4"))
+end)

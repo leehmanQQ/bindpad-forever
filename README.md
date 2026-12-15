@@ -11,7 +11,7 @@ This is a re-release of BindPad for **World of Warcraft: Forever** (client 1.60.
 
 - Bind keys to spells, items, macros, mounts, battle pets and equipment sets without putting them on an action bar.
 - **BindPad Macros**: create as many virtual macros as you want, without using the limited slots in Blizzard's macro panel. Names and icons are picked with the same icon selector as Blizzard's macro panel.
-- **General** slots are shared by all your characters. **Character Specific** slots (three tabs) belong to one character. Tick **For all characters** on a General slot's key binding to carry that key over to your other characters.
+- **General** slots are shared by all your characters. **Character Specific** slots (three tabs) belong to one character. Tick **For all characters** on a General slot's key binding to carry that key over to your other characters. If a character uses the same key for a Character Specific slot, that slot wins on that character.
 - Up to five profiles per character. BindPad remembers which profile goes with which talent group (shown with the talent tree you spent the most points in) and switches automatically.
 - **Spell ranks**: bind a specific rank of a spell without writing a macro. Drop a lower rank from the spellbook (or pick a rank from the slot's right-click menu) and its key casts exactly that rank. A slot left on **Highest Rank** keeps casting your newest rank as you learn more.
 - Optionally saves and restores all of Blizzard's key bindings per profile ("Save All Keys").
